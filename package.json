@@ -1,0 +1,22 @@
+{
+  "name": "tokenmargin-radar",
+  "version": "1.0.0",
+  "description": "Live LLM API Pricing Calculator, Prompt Cost Estimator, Multi-Provider Router & x402/MCP Cost Guard API.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/verify.mjs"
+  },
+  "keywords": [
+    "llm-pricing",
+    "ai-cost-calculator",
+    "token-estimator",
+    "model-router",
+    "prompt-caching",
+    "x402",
+    "mcp",
+    "base-usdc"
+  ],
+  "license": "MIT"
+}
