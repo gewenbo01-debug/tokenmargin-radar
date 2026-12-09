@@ -129,23 +129,48 @@ export function extractPaymentHeader(headers, meta = null) {
     try {
       return JSON.parse(raw.trim());
     } catch {
-      return null;
+      return { __malformed: true };
     }
   }
 }
 
 export async function verifyAndSettleX402({ paymentPayload, amountAtomic, resourceUrl, description }) {
-  const paymentRequirements = buildPaymentRequirements({ amountAtomic, resourceUrl, description });
-  const reqBody = JSON.stringify({
-    x402Version: paymentPayload?.x402Version || 2,
-    paymentPayload,
-    paymentRequirements,
-  });
+  if (!paymentPayload || paymentPayload.__malformed) {
+    return { ok: false, reason: "malformed_payment_header" };
+  }
+
+  const requirements = buildPaymentRequirements({ amountAtomic, resourceUrl, description });
+  const version = Number(paymentPayload.x402Version || 2);
+  const normalizedPayload =
+    version === 2 && !paymentPayload.accepted
+      ? { ...paymentPayload, accepted: requirements }
+      : paymentPayload;
+
+  const facilitatorBody = {
+    x402Version: version,
+    paymentPayload: normalizedPayload,
+    paymentRequirements:
+      version === 1
+        ? {
+            scheme: "exact",
+            network: "base",
+            maxAmountRequired: String(amountAtomic),
+            resource: resourceUrl,
+            description,
+            mimeType: "application/json",
+            payTo: PAY_TO_ADDRESS,
+            maxTimeoutSeconds: 120,
+            asset: BASE_USDC_ADDRESS,
+            extra: { name: "USD Coin", version: "2" },
+          }
+        : requirements,
+  };
+  const reqBody = JSON.stringify(facilitatorBody);
 
   try {
     const verifyRes = await fetch(`${FACILITATOR_URL}/verify`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "User-Agent": "TokenMargin-Radar/1.0" },
       body: reqBody,
       signal: AbortSignal.timeout(10000),
     });
@@ -160,12 +185,12 @@ export async function verifyAndSettleX402({ paymentPayload, amountAtomic, resour
 
     const settleRes = await fetch(`${FACILITATOR_URL}/settle`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "User-Agent": "TokenMargin-Radar/1.0" },
       body: reqBody,
       signal: AbortSignal.timeout(15000),
     });
     const settleJson = await settleRes.json().catch(() => ({}));
-    if (!settleRes.ok || !settleJson.success) {
+    if (!settleRes.ok || settleJson.success === false) {
       return {
         ok: false,
         reason: settleJson.errorReason || settleJson.error || `facilitator_settle_http_${settleRes.status}`,
