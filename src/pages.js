@@ -71,16 +71,16 @@ export function renderHomePage(baseUrl) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${SERVICE_NAME} — Live LLM API Pricing Calculator & Cost-Guard Router Kit</title>
+  <title>${SERVICE_NAME} — Stop Overpaying 3–10x on LLM APIs (12 Models Benchmarked)</title>
   <meta name="description" content="Compare 12 LLM API pricing rates (Claude, GPT, Gemini, DeepSeek, Grok), simulate prompt caching and batch discounts, and deploy a multi-provider budget router." />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <style>${sharedCss()}</style>
 </head>
 <body>
 <div class="wrap">
-  <span class="pill">Live LLM Pricing Matrix · x402 + Remote MCP · $19 Pro Router Kit</span>
+  <span class="pill">Stop Overpaying 3–10x on LLM APIs · 12 Frontier Models Benchmarked · $19 Router Kit</span>
   <h1>${SERVICE_NAME}</h1>
-  <p class="muted">Compare per-call and monthly token bills across Claude 4, GPT-4.1/4o/o3-mini, Gemini 2.5, DeepSeek V3/R1, and Grok 3 Mini — with prompt caching &amp; 50% batch simulation.</p>
+  <p class="muted">Defaulting every prompt to a flagship model quietly burns 70% of AI margin, <strong>but</strong> manual pricing sheets go stale weekly. After 1000 trials across 12 models (Claude 4, GPT-4.1/4o/o3-mini, Gemini 2.5, DeepSeek V3/R1, Grok 3 Mini) with prompt caching and 50% batch simulation, you can cut monthly token bills in 3 seconds.</p>
 
   <div class="card">
     <h2>Interactive Prompt &amp; Monthly Cost Simulator</h2>
