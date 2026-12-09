@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { PRICING } from "../src/config.js";
 import { estimateAllModels, LLM_MODELS, optimizeModelRoute } from "../src/models.js";
 import { handleNodeRequest } from "../src/router.js";
@@ -115,6 +118,24 @@ try {
   });
   const callJson = await mcpCall.json();
   assert.equal(callJson.result.structuredContent.models.length, 12);
+
+  console.log("4) CLI & stdio MCP roundtrip test...");
+  const cliPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../bin/cli.mjs");
+  const stdioOut = await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [cliPath, "--stdio"], { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    child.stdout.on("data", (d) => {
+      out += d.toString("utf8");
+      if (out.split("\n").filter(Boolean).length >= 2) child.kill();
+    });
+    child.on("error", reject);
+    child.on("close", () => resolve(out));
+    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) + "\n");
+    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
+  });
+  const stdioLines = stdioOut.trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(stdioLines[0].result.serverInfo.name, "tokenmargin-radar");
+  assert.equal(stdioLines[1].result.tools.length, 3);
 
   console.log("ALL TOKENMARGIN-RADAR TESTS PASSED!");
 } finally {

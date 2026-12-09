@@ -4,6 +4,9 @@
   "description": "Live LLM API Pricing Calculator, Prompt Cost Estimator, Multi-Provider Router & x402/MCP Cost Guard API.",
   "type": "module",
   "main": "server.js",
+  "bin": {
+    "tokenmargin-radar": "bin/cli.mjs"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node test/verify.mjs"

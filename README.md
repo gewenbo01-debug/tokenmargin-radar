@@ -1,6 +1,28 @@
 # TokenMargin Radar
 
-Live LLM API Pricing Calculator, Prompt Caching Simulator, Multi-Provider Budget Router Kit ($19), and x402 / Streamable HTTP MCP Server.
+[![TokenMargin Radar MCP connector](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/tokenmargin-radar/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/tokenmargin-radar)
+
+Live LLM API Pricing Calculator, Prompt Caching Simulator, Multi-Provider Budget Router Kit ($19), and local `stdio` + remote Streamable HTTP MCP Server.
+
+## Local `stdio` MCP & CLI (Zero Dependencies)
+
+```bash
+# Estimate per-call, daily & monthly cost across 12 LLMs
+npx -y github:gewenbo01-debug/tokenmargin-radar --estimate 10000 1500 500 0.5
+```
+
+Claude Desktop / Cursor `mcpServers` config:
+
+```json
+{
+  "mcpServers": {
+    "tokenmargin-radar": {
+      "command": "npx",
+      "args": ["-y", "github:gewenbo01-debug/tokenmargin-radar", "--stdio"]
+    }
+  }
+}
+```
 
 - **Live Web App**: https://tokenmargin-radar.vercel.app
 - **Remote MCP Endpoint**: `https://tokenmargin-radar.vercel.app/mcp`
