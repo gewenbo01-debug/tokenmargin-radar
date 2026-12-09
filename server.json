@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gewenbo01-debug/tokenmargin-radar",
   "title": "TokenMargin Radar — LLM Pricing & Model Route Optimizer",
-  "description": "Compare 12 frontier and efficiency LLM API prices, simulate prompt caching and batch discounts, and optimize multi-model routing.",
+  "description": "Compare 12 LLM API prices, simulate prompt caching & batch discounts, and optimize model routing.",
   "version": "1.0.0",
   "websiteUrl": "https://tokenmargin-radar.vercel.app",
   "repository": {
