@@ -170,10 +170,10 @@ export function buildLlmsTxt(baseUrl) {
 - Direct Payment Portal ($19 / ¥139): ${PAYMENT_PORTAL} | ${PAYPAL_ME}
 
 ## Sister AI Developer Tools
-- PayRail Radar (SaaS Payment Rail Calculator): https://payrail-radar.vercel.app
-- x402 LaunchKit (x402 & MCP Readiness Grader): https://x402-launch-kit-omega.vercel.app
-- AgentRead x402 (URL-to-Markdown & DNS/TLS Probe): https://agentread-x402.vercel.app
-- ChainPulse x402 (EVM Security Intel): https://chainpulse-x402.vercel.app
+- PayRail Radar (SaaS Payment Rail Calculator): https://payrail.psyverse.fun
+- x402 LaunchKit (x402 & MCP Readiness Grader): https://x402-kit.psyverse.fun
+- AgentRead x402 (URL-to-Markdown & DNS/TLS Probe): https://agentread.psyverse.fun
+- ChainPulse x402 (EVM Security Intel): https://chainpulse.psyverse.fun
 
 ## Comparison Guides
 ${compareLinks}

@@ -27,7 +27,7 @@ function sharedCss() {
   :root { --bg:#070b14; --card:#101726; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --green:#34d399; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
-  .wrap { max-width:1040px; margin:0 auto; padding:28px 18px 60px; }
+  .wrap { max-width:1040px; margin:0 auto; padding:52px 18px 60px; }
   h1 { font-size:2rem; margin:0 0 8px; }
   h2 { font-size:1.25rem; margin:24px 0 10px; }
   .muted { color:var(--muted); }
@@ -73,7 +73,17 @@ export function renderHomePage(baseUrl) {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${SERVICE_NAME} — Stop Overpaying 3–10x on LLM APIs (12 Models Benchmarked)</title>
   <meta name="description" content="Compare 12 LLM API pricing rates (Claude, GPT, Gemini, DeepSeek, Grok), simulate prompt caching and batch discounts, and deploy a multi-provider budget router." />
+  <meta name="author" content="Gewenbo" />
+  <link rel="canonical" href="${escapeHtml(baseUrl)}/" />
+  <meta property="og:title" content="TokenMargin Radar — LLM API Pricing Simulator" />
+  <meta property="og:description" content="Compare 12 LLM API pricing rates, prompt caching and batch discounts." />
+  <meta property="og:url" content="${escapeHtml(baseUrl)}/" />
+  <meta property="og:site_name" content="Psyverse" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#070b14" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <script defer src="https://dashboard.psyverse.fun/tracker.js"></script>
   <style>${sharedCss()}</style>
 </head>
 <body>
@@ -227,7 +237,9 @@ export function renderComparisonPage(slug, baseUrl) {
   <title>${escapeHtml(guide.title)} | ${SERVICE_NAME}</title>
   <meta name="description" content="${escapeHtml(guide.description)}" />
   <link rel="canonical" href="${escapeHtml(baseUrl)}/compare/${escapeHtml(slug)}" />
+  <meta property="og:site_name" content="Psyverse" />
   <script type="application/ld+json">${JSON.stringify(faqSchema)}</script>
+  <script defer src="https://dashboard.psyverse.fun/tracker.js"></script>
   <style>${sharedCss()}</style>
 </head>
 <body>
