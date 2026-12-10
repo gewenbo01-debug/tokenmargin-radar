@@ -112,7 +112,7 @@ export async function handleNodeRequest(req, res) {
     return sendJson(res, 200, estimateAllModels(query), {}, isHead);
   }
 
-  if (pathname === "/api/route-optimize" && method === "GET") {
+  if (pathname === "/api/route-optimize" && (method === "GET" || rawMethod === "POST")) {
     const resourceUrl = `${baseUrl}${pathname}`;
     const description = "3-tier LLM routing policy & budget capacity optimizer ($0.005 Base USDC).";
     const paymentPayload = extractPaymentHeader(req.headers);
@@ -125,6 +125,7 @@ export async function handleNodeRequest(req, res) {
       return sendJson(res, 402, body402, { "PAYMENT-REQUIRED": encodeBase64Json(body402) }, isHead);
     }
 
+    const bodyParams = rawMethod === "POST" ? await readJsonBody(req).catch(() => ({})) : {};
     const settled = await verifyAndSettleX402({
       paymentPayload,
       amountAtomic: PRICING.routeOptimizeAtomic,
@@ -140,7 +141,7 @@ export async function handleNodeRequest(req, res) {
       return sendJson(res, 402, body402, { "PAYMENT-REQUIRED": encodeBase64Json(body402) }, isHead);
     }
 
-    const optimized = optimizeModelRoute(query);
+    const optimized = optimizeModelRoute({ ...query, ...bodyParams });
     const receiptHeader = encodeBase64Json({ success: true, payer: settled.payer, settlement: settled.settlement });
     return sendJson(
       res,
