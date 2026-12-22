@@ -219,9 +219,29 @@ export function renderComparisonPage(slug, baseUrl) {
   const guide = SEO_GUIDES[slug];
   if (!guide) return null;
 
-  const est = estimateAllModels({ inputTokens: 15000, outputTokens: 2000, callsPerDay: 500, cachedRatio: 0.5, batch: false });
+  const def = guide.defaultInput || {
+    inputTokens: 15000,
+    outputTokens: 2000,
+    callsPerDay: 500,
+    cachedRatio: 0.5,
+    batch: false,
+  };
+  const est = estimateAllModels(def);
   const m1 = est.models.find((m) => m.id === guide.primaryId) || est.models[0];
   const m2 = est.models.find((m) => m.id === guide.secondaryId) || est.models[1];
+  const winner = m1.monthlyCostUsd <= m2.monthlyCostUsd ? m1 : m2;
+  const runner = winner.id === m1.id ? m2 : m1;
+  const monthlyDiff = Number(Math.abs(m1.monthlyCostUsd - m2.monthlyCostUsd).toFixed(2));
+  const budgetBenchmark = est.models.find((m) => m.id === "gemini-2.5-flash") || est.models[0];
+
+  const appSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: guide.title,
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Web",
+    url: `${baseUrl}/compare/${guide.slug}`,
+  };
 
   const faqSchema = {
     "@context": "https://schema.org",
@@ -233,6 +253,13 @@ export function renderComparisonPage(slug, baseUrl) {
     })),
   };
 
+  const pitfallsHtml = (guide.pitfalls || [])
+    .map((p) => `<li style="margin-bottom:6px;">${escapeHtml(p)}</li>`)
+    .join("");
+
+  const rowsList = [m1, m2];
+  if (!rowsList.some((r) => r.id === budgetBenchmark.id)) rowsList.push(budgetBenchmark);
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -242,36 +269,107 @@ export function renderComparisonPage(slug, baseUrl) {
   <meta name="description" content="${escapeHtml(guide.description)}" />
   <link rel="canonical" href="${escapeHtml(baseUrl)}/compare/${escapeHtml(slug)}" />
   <meta property="og:site_name" content="Psyverse" />
+  <meta property="og:image" content="https://tokenmargin.psyverse.fun/og.png" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <script type="application/ld+json">${JSON.stringify(appSchema)}</script>
   <script type="application/ld+json">${JSON.stringify(faqSchema)}</script>
   <script defer src="https://dashboard.psyverse.fun/tracker.js"></script>
   <style>${sharedCss()}</style>
 </head>
 <body>
 <div class="wrap">
-  <p><a href="/">← Back to ${SERVICE_NAME} Calculator</a></p>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+    <a href="/">← Back to ${SERVICE_NAME} Calculator</a>
+    <a class="btn btn-green" href="/#txHash">Get $${PRICING.kitUsd} Pro Router Kit</a>
+  </div>
   <h1>${escapeHtml(guide.title)}</h1>
   <p class="muted">${escapeHtml(guide.description)}</p>
+
   <div class="card">
-    <h2>Key Economics Takeaway</h2>
-    <p>${escapeHtml(guide.takeaway)}</p>
+    <h2>Interactive Token &amp; Caching Simulator (${escapeHtml(m1.name)} vs ${escapeHtml(m2.name)})</h2>
+    <div class="grid">
+      <div><label for="cmpIn">Input Tokens / Call</label><input id="cmpIn" type="number" min="1" value="${def.inputTokens}" /></div>
+      <div><label for="cmpOut">Output Tokens / Call</label><input id="cmpOut" type="number" min="1" value="${def.outputTokens}" /></div>
+      <div><label for="cmpCalls">Calls / Day</label><input id="cmpCalls" type="number" min="1" value="${def.callsPerDay}" /></div>
+      <div><label for="cmpCache">Cached Input Ratio (0–0.95)</label><input id="cmpCache" type="number" step="0.05" min="0" max="0.95" value="${def.cachedRatio}" /></div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+      <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="cmpBatch" type="checkbox" style="width:auto;" ${def.batch ? "checked" : ""} /> Async Batch API (50% off)</label>
+      <button type="button" onclick="recalcCompare()">Recalculate Pair</button>
+      <span id="cmpWinner" style="color:var(--green);font-weight:700;">Winner: ${escapeHtml(winner.name)} saves $${monthlyDiff.toFixed(2)}/mo ($${(monthlyDiff * 12).toFixed(2)}/yr) vs ${escapeHtml(runner.name)}.</span>
+    </div>
     <table>
-      <thead><tr><th>Model</th><th>Input ($/1M)</th><th>Cached ($/1M)</th><th>Output ($/1M)</th><th>Est. Monthly (15k in / 2k out · 500/day · 50% cached)</th></tr></thead>
-      <tbody>
-        <tr><td><strong>${escapeHtml(m1.name)}</strong></td><td>$${m1.pricingRatesPer1M.input}</td><td>$${m1.pricingRatesPer1M.cachedInput}</td><td>$${m1.pricingRatesPer1M.output}</td><td><strong>$${m1.monthlyCostUsd.toFixed(2)}</strong></td></tr>
-        <tr><td><strong>${escapeHtml(m2.name)}</strong></td><td>$${m2.pricingRatesPer1M.input}</td><td>$${m2.pricingRatesPer1M.cachedInput}</td><td>$${m2.pricingRatesPer1M.output}</td><td><strong>$${m2.monthlyCostUsd.toFixed(2)}</strong></td></tr>
+      <thead><tr><th>Model</th><th>Input ($/1M)</th><th>Cached ($/1M)</th><th>Output ($/1M)</th><th>Cost / Call</th><th>Monthly (30d)</th></tr></thead>
+      <tbody id="cmpRows">
+        ${rowsList
+          .map(
+            (m) => `<tr>
+              <td><strong>${escapeHtml(m.name)}</strong><br><span class="muted">${escapeHtml(m.provider)} · ${m.contextK}k ctx</span></td>
+              <td>$${m.pricingRatesPer1M.input}</td>
+              <td>$${m.pricingRatesPer1M.cachedInput}</td>
+              <td>$${m.pricingRatesPer1M.output}</td>
+              <td>$${m.costPerCallUsd.toFixed(5)}</td>
+              <td><strong>$${m.monthlyCostUsd.toFixed(2)}</strong></td>
+            </tr>`
+          )
+          .join("")}
       </tbody>
     </table>
+    <p class="muted" style="margin-top:12px;">${escapeHtml(guide.takeaway)}</p>
   </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h2>3 Hidden LLM Billing Traps in This Setup</h2>
+    <ul style="padding-left:20px;color:var(--muted);">${pitfallsHtml}</ul>
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;">
+      <strong>Objective Choice Guide (When to Pick Each Model)</strong>
+      <p class="muted" style="margin:6px 0 0;">${escapeHtml(guide.honestTradeoff)}</p>
+    </div>
+  </div>
+
   <div class="card" style="margin-top:16px;">
     <h2>Frequently Asked Questions</h2>
     ${guide.faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p class="muted">${escapeHtml(f.a)}</p>`).join("")}
   </div>
+
   <div class="card" style="margin-top:16px;">
     <h2>Deploy Automated Model Routing &amp; Budget Guardrails</h2>
-    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers and fallback routing.</p>
+    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers, or bundle all 8 kits at <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">Sovereign AI Hub ($59)</a>.</p>
     <a class="btn" href="/">Open Calculator &amp; Kit Checkout</a>
   </div>
 </div>
+<script>
+async function recalcCompare() {
+  const q = new URLSearchParams({
+    inputTokens: document.getElementById("cmpIn").value,
+    outputTokens: document.getElementById("cmpOut").value,
+    callsPerDay: document.getElementById("cmpCalls").value,
+    cachedRatio: document.getElementById("cmpCache").value,
+    batch: document.getElementById("cmpBatch").checked ? "true" : "false"
+  });
+  const res = await fetch("/api/estimate?" + q.toString());
+  const data = await res.json();
+  const byId = Object.fromEntries((data.models || []).map((m) => [m.id, m]));
+  const a = byId["${guide.primaryId}"], b = byId["${guide.secondaryId}"], bm = byId["gemini-2.5-flash"];
+  const list = [a, b].filter(Boolean);
+  if (bm && !list.some((x) => x.id === bm.id)) list.push(bm);
+  if (a && b) {
+    const win = a.monthlyCostUsd <= b.monthlyCostUsd ? a : b;
+    const lose = win.id === a.id ? b : a;
+    const diff = Math.abs(a.monthlyCostUsd - b.monthlyCostUsd).toFixed(2);
+    const ann = (Number(diff) * 12).toFixed(2);
+    document.getElementById("cmpWinner").textContent = "Winner: " + win.name + " saves $" + diff + "/mo ($" + ann + "/yr) vs " + lose.name + ".";
+  }
+  document.getElementById("cmpRows").innerHTML = list.map((m) =>
+    "<tr><td><strong>" + m.name + "</strong><br><span class='muted'>" + m.provider + " · " + m.contextK + "k ctx</span></td>" +
+    "<td>$" + m.pricingRatesPer1M.input + "</td>" +
+    "<td>$" + m.pricingRatesPer1M.cachedInput + "</td>" +
+    "<td>$" + m.pricingRatesPer1M.output + "</td>" +
+    "<td>$" + m.costPerCallUsd.toFixed(5) + "</td>" +
+    "<td><strong>$" + m.monthlyCostUsd.toFixed(2) + "</strong></td></tr>"
+  ).join("");
+}
+</script>
 </body>
 </html>`;
 }

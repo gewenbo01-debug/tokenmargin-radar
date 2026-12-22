@@ -69,9 +69,20 @@ try {
   const homeHtml = await home.text();
   assert.ok(homeHtml.includes("glama.ai/mcp/connectors/io.github.gewenbo01-debug/tokenmargin-radar"));
 
-  const seo = await fetch(`${base}/compare/claude-sonnet-4-vs-gpt-4o`);
-  assert.equal(seo.status, 200);
-  assert.ok((await seo.text()).includes("FAQPage"));
+  for (const slug of [
+    "claude-sonnet-4-vs-gpt-4o",
+    "deepseek-v3-vs-claude-haiku",
+    "gemini-2-5-pro-vs-claude-opus-4",
+    "prompt-caching-vs-standard",
+    "batch-api-50pct-savings",
+  ]) {
+    const seo = await fetch(`${base}/compare/${slug}`);
+    assert.equal(seo.status, 200);
+    const seoHtml = await seo.text();
+    assert.ok(seoHtml.includes("FAQPage"));
+    assert.ok(seoHtml.includes("SoftwareApplication"));
+    assert.ok(seoHtml.includes("recalcCompare()"));
+  }
 
   const sitemap = await fetch(`${base}/sitemap.xml`);
   assert.equal(sitemap.status, 200);
