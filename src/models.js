@@ -488,7 +488,7 @@ export const SEO_GUIDES = {
       "DeepSeek Search and Fetch APIs also bill $0.75 per 1,000 successful tool calls separately from token consumption.",
     ],
     honestTradeoff:
-      "Choose DeepSeek V4.1 Flash ($0.15/$0.60 off-peak, $0.30/$1.20 peak) for general 1M-context agent & vision tasks, and only escalate to DeepSeek V4 Pro ($1.98/$3.96 output) for hard math or architecture reasoning. During weekday peak UTC hours, compare Gemini 2.5 Flash ($0.15/$0.60 flat) as an automatic overflow fallback.",
+      "Choose DeepSeek V4.1 Flash if you run high-volume 1M-context agent or vision tasks and can shift non-urgent batches to off-peak UTC hours ($0.15/$0.60 per 1M); pick DeepSeek V4 Pro if you need hard math or architecture reasoning; or stick with Gemini 2.5 Flash ($0.15/$0.60 flat 24/7) if your enterprise SLA requires predictable weekday peak-hour pricing.",
     faqs: [
       {
         q: "What are DeepSeek's exact peak hours in UTC?",
