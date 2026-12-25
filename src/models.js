@@ -1,22 +1,41 @@
 /**
  * LLM API Pricing Matrix, Prompt Cost Estimator, Multi-Provider Router & SEO Comparison Data.
  * Prices expressed in USD per 1,000,000 tokens.
+ * Includes DeepSeek V4.1 Flash / V4 Pro Peak vs Off-Peak UTC time-of-use windows.
  */
+
+export function isDeepSeekPeakUtc(date = new Date()) {
+  const day = date.getUTCDay(); // 0 = Sun, 6 = Sat
+  if (day === 0 || day === 6) return false;
+  const hour = date.getUTCHours();
+  return (hour >= 1 && hour < 4) || (hour >= 6 && hour < 10);
+}
+
+export const MODEL_ALIASES = {
+  "deepseek-chat": "deepseek-flash",
+  "deepseek-v4-flash": "deepseek-flash",
+  "deepseek-reasoner": "deepseek-v4-pro",
+};
 
 export const LLM_MODELS = [
   {
-    id: "deepseek-chat",
-    name: "DeepSeek V3 (deepseek-chat)",
+    id: "deepseek-flash",
+    name: "DeepSeek V4.1 Flash (deepseek-flash)",
     provider: "DeepSeek",
     tier: "budget",
-    inputPer1M: 0.27,
-    cachedInputPer1M: 0.07,
-    outputPer1M: 1.10,
-    batchDiscountPct: 50,
-    contextK: 128,
-    strengths: ["extraction", "chat", "coding"],
-    qualityScore: 87,
-    latencyTier: "fast",
+    inputPer1M: 0.15,
+    cachedInputPer1M: 0.003,
+    outputPer1M: 0.60,
+    peakRatesPer1M: {
+      inputPer1M: 0.30,
+      cachedInputPer1M: 0.006,
+      outputPer1M: 1.20,
+    },
+    batchDiscountPct: 0,
+    contextK: 1000,
+    strengths: ["extraction", "chat", "coding", "vision"],
+    qualityScore: 89,
+    latencyTier: "ultra-fast",
   },
   {
     id: "gemini-2.5-flash",
@@ -75,17 +94,22 @@ export const LLM_MODELS = [
     latencyTier: "ultra-fast",
   },
   {
-    id: "deepseek-reasoner",
-    name: "DeepSeek R1 (deepseek-reasoner)",
+    id: "deepseek-v4-pro",
+    name: "DeepSeek V4 Pro (deepseek-v4-pro)",
     provider: "DeepSeek",
     tier: "balanced",
-    inputPer1M: 0.55,
-    cachedInputPer1M: 0.14,
-    outputPer1M: 2.19,
-    batchDiscountPct: 50,
-    contextK: 128,
+    inputPer1M: 0.66,
+    cachedInputPer1M: 0.022,
+    outputPer1M: 1.98,
+    peakRatesPer1M: {
+      inputPer1M: 1.32,
+      cachedInputPer1M: 0.044,
+      outputPer1M: 3.96,
+    },
+    batchDiscountPct: 0,
+    contextK: 1000,
     strengths: ["reasoning", "coding", "math"],
-    qualityScore: 91,
+    qualityScore: 93,
     latencyTier: "medium",
   },
   {
@@ -184,20 +208,33 @@ function parseBool(val) {
   return val === true || val === "true" || val === "1" || val === 1;
 }
 
+function resolveWindowMode(windowArg) {
+  const raw = String(windowArg || "off-peak").toLowerCase().trim();
+  if (raw === "peak") return "peak";
+  if (raw === "auto") return isDeepSeekPeakUtc() ? "peak" : "off-peak";
+  return "off-peak";
+}
+
 export function estimateModelCost(model, opts = {}) {
   const inputTokens = clampNum(opts.inputTokens, 10000, 1, 10000000);
   const outputTokens = clampNum(opts.outputTokens, 1500, 1, 2000000);
   const callsPerDay = clampNum(opts.callsPerDay, 500, 1, 10000000);
   const cachedRatio = clampNum(opts.cachedRatio, 0, 0, 0.95);
   const batch = parseBool(opts.batch);
+  const activeWindow = resolveWindowMode(opts.window || opts.deepseekWindow);
+  const usePeak = activeWindow === "peak" && Boolean(model.peakRatesPer1M);
+
+  const inRate = usePeak ? model.peakRatesPer1M.inputPer1M : model.inputPer1M;
+  const cachedRate = usePeak ? model.peakRatesPer1M.cachedInputPer1M : model.cachedInputPer1M;
+  const outRate = usePeak ? model.peakRatesPer1M.outputPer1M : model.outputPer1M;
 
   const batchFactor = batch && model.batchDiscountPct > 0 ? 1 - model.batchDiscountPct / 100 : 1;
   const uncachedIn = inputTokens * (1 - cachedRatio);
   const cachedIn = inputTokens * cachedRatio;
 
   const inputCostPerCall =
-    ((uncachedIn * model.inputPer1M + cachedIn * model.cachedInputPer1M) / 1e6) * batchFactor;
-  const outputCostPerCall = ((outputTokens * model.outputPer1M) / 1e6) * batchFactor;
+    ((uncachedIn * inRate + cachedIn * cachedRate) / 1e6) * batchFactor;
+  const outputCostPerCall = ((outputTokens * outRate) / 1e6) * batchFactor;
   const costPerCallUsd = inputCostPerCall + outputCostPerCall;
   const dailyCostUsd = costPerCallUsd * callsPerDay;
   const monthlyCostUsd = dailyCostUsd * 30;
@@ -210,14 +247,16 @@ export function estimateModelCost(model, opts = {}) {
     qualityScore: model.qualityScore,
     latencyTier: model.latencyTier,
     contextK: model.contextK,
+    timeOfUseWindow: model.peakRatesPer1M ? activeWindow : "flat",
     costPerCallUsd: Number(costPerCallUsd.toFixed(6)),
     dailyCostUsd: Number(dailyCostUsd.toFixed(2)),
     monthlyCostUsd: Number(monthlyCostUsd.toFixed(2)),
     pricingRatesPer1M: {
-      input: model.inputPer1M,
-      cachedInput: model.cachedInputPer1M,
-      output: model.outputPer1M,
+      input: inRate,
+      cachedInput: cachedRate,
+      output: outRate,
       batchDiscountPct: model.batchDiscountPct,
+      ...(model.peakRatesPer1M ? { peak: model.peakRatesPer1M } : {}),
     },
   };
 }
@@ -228,21 +267,31 @@ export function estimateAllModels(query = {}) {
   const callsPerDay = clampNum(query.callsPerDay, 500, 1, 10000000);
   const cachedRatio = clampNum(query.cachedRatio, 0, 0, 0.95);
   const batch = parseBool(query.batch);
+  const requestedWindow = String(query.window || query.deepseekWindow || "off-peak").toLowerCase().trim();
+  const activeWindow = resolveWindowMode(requestedWindow);
 
   const estimates = LLM_MODELS.map((m) =>
-    estimateModelCost(m, { inputTokens, outputTokens, callsPerDay, cachedRatio, batch })
+    estimateModelCost(m, { inputTokens, outputTokens, callsPerDay, cachedRatio, batch, window: activeWindow })
   ).sort((a, b) => a.monthlyCostUsd - b.monthlyCostUsd);
 
   const cheapest = estimates[0];
   const baseline = estimates.find((e) => e.id === "gpt-4o") || estimates[estimates.length - 1];
   const frontierBest = estimates
-    .filter((e) => e.qualityScore >= 94)
+    .filter((e) => e.qualityScore >= 93)
     .sort((a, b) => a.monthlyCostUsd - b.monthlyCostUsd)[0];
 
   const monthlySavingsVsGpt4o = Number((baseline.monthlyCostUsd - cheapest.monthlyCostUsd).toFixed(2));
 
   return {
-    workload: { inputTokens, outputTokens, callsPerDay, cachedRatio, batch },
+    workload: {
+      inputTokens,
+      outputTokens,
+      callsPerDay,
+      cachedRatio,
+      batch,
+      deepseekWindow: activeWindow,
+      deepseekPeakUtcNow: isDeepSeekPeakUtc(),
+    },
     summary: {
       cheapestModel: cheapest.id,
       cheapestMonthlyUsd: cheapest.monthlyCostUsd,
@@ -261,10 +310,11 @@ export function optimizeModelRoute(query = {}) {
   const inputTokens = clampNum(query.inputTokens, 8000, 1, 10000000);
   const outputTokens = clampNum(query.outputTokens, 1500, 1, 2000000);
   const latencyPriority = String(query.latencyPriority || "balanced").toLowerCase();
+  const deepseekWindow = resolveWindowMode(query.window || query.deepseekWindow);
 
   const scored = LLM_MODELS.map((m) => {
-    const std = estimateModelCost(m, { inputTokens, outputTokens, callsPerDay: 1, cachedRatio: 0, batch: false });
-    const cached50 = estimateModelCost(m, { inputTokens, outputTokens, callsPerDay: 1, cachedRatio: 0.5, batch: false });
+    const std = estimateModelCost(m, { inputTokens, outputTokens, callsPerDay: 1, cachedRatio: 0, batch: false, window: deepseekWindow });
+    const cached50 = estimateModelCost(m, { inputTokens, outputTokens, callsPerDay: 1, cachedRatio: 0.5, batch: false, window: deepseekWindow });
     const taskBonus = m.strengths.includes(task) ? 6 : 0;
     const speedBonus = latencyPriority === "fast" && m.latencyTier.includes("fast") ? 5 : 0;
     const valueIndex = Number(((m.qualityScore + taskBonus + speedBonus) / Math.max(std.costPerCallUsd * 1000, 0.05)).toFixed(2));
@@ -302,7 +352,7 @@ export function optimizeModelRoute(query = {}) {
   const hybridCalls = Math.floor(monthlyBudgetUsd / Math.max(hybridPerCallUsd, 0.000001));
 
   return {
-    inputs: { task, monthlyBudgetUsd, inputTokens, outputTokens, latencyPriority },
+    inputs: { task, monthlyBudgetUsd, inputTokens, outputTokens, latencyPriority, deepseekWindow },
     recommendedTiers: {
       tier1_fastRouter: {
         id: routerCandidate.model.id,
@@ -384,41 +434,81 @@ export const SEO_GUIDES = {
   },
   "deepseek-v3-vs-claude-haiku": {
     slug: "deepseek-v3-vs-claude-haiku",
-    title: "DeepSeek V3 vs Claude 3.5 Haiku API Cost Comparison",
+    title: "DeepSeek V4.1 Flash vs Claude 3.5 Haiku API Cost Comparison (2026)",
     description:
-      "Compare DeepSeek V3 ($0.27/$1.10 per 1M) vs Claude 3.5 Haiku ($0.80/$4.00 per 1M) for high-volume extraction, classification, and agent routing.",
-    primaryId: "deepseek-chat",
+      "Compare DeepSeek V4.1 Flash ($0.15/$0.60 off-peak, $0.30/$1.20 peak per 1M) vs Claude 3.5 Haiku ($0.80/$4.00 per 1M) after the 2026 DeepSeek pricing shift.",
+    primaryId: "deepseek-flash",
     secondaryId: "claude-3.5-haiku",
-    defaultInput: { inputTokens: 6000, outputTokens: 800, callsPerDay: 2500, cachedRatio: 0.35, batch: false },
+    defaultInput: { inputTokens: 6000, outputTokens: 800, callsPerDay: 2500, cachedRatio: 0.35, batch: false, window: "peak" },
     takeaway:
-      "DeepSeek V3 costs roughly 3x less on input and 3.6x less on output than Claude 3.5 Haiku, while Haiku offers ultra-low latency and 90% prompt cache discounts ($0.08/1M).",
+      "Even during weekday peak hours (01:00–04:00 and 06:00–10:00 UTC), DeepSeek V4.1 Flash ($0.30/$1.20) undercuts Claude 3.5 Haiku ($0.80/$4.00) by 2.6x on input and 3.3x on output — and doubles that margin during off-peak hours.",
     pitfalls: [
-      "Output verbosity eats 70% of budget-tier bills: at $4.00/1M output, an unguarded Haiku JSON formatter costs 3.6x more than DeepSeek V3 ($1.10/1M).",
-      "Cross-region compliance & enterprise DPA requirements often block direct China-hosted endpoints even when raw unit economics favor DeepSeek V3.",
-      "Unconstrained retries on malformed JSON double effective token spend; enforce strict JSON schema mode and max_tokens caps on both models.",
+      "Weekday UTC peak windows (01:00–04:00 and 06:00–10:00 UTC) double DeepSeek V4.1 Flash token rates to $0.30/$1.20 per 1M based on request completion timestamp.",
+      "Output verbosity eats 70% of budget-tier bills: at $4.00/1M output, an unguarded Haiku JSON formatter costs 3.3x to 6.6x more than DeepSeek V4.1 Flash.",
+      "Cross-region compliance & enterprise DPA requirements often block direct China-hosted endpoints even when raw unit economics favor DeepSeek Flash.",
     ],
     honestTradeoff:
-      "Choose Claude 3.5 Haiku if you need US/EU enterprise compliance, sub-500ms time-to-first-token, or 90% Anthropic prefix caching ($0.08/1M) inside an existing Claude stack. Pick DeepSeek V3 if you process millions of background classification, scraping, or code-diff tokens where raw dollar margin dominates.",
+      "Choose Claude 3.5 Haiku if you need US/EU enterprise compliance, flat 24/7 pricing without UTC peak windows, or sub-500ms TTFT inside an existing Anthropic stack. Pick DeepSeek V4.1 Flash if you process high-volume extraction or coding workloads and can route non-urgent runs to off-peak UTC hours ($0.15/$0.60 per 1M).",
     faqs: [
       {
-        q: "Which model is best for structured JSON extraction at scale?",
-        a: "DeepSeek V3 and Gemini 2.5 Flash deliver the lowest unit economics under $0.30/1M input for structured extraction pipelines.",
+        q: "How did DeepSeek's 2026 pricing change affect V3/V4 cost?",
+        a: "DeepSeek replaced flat V3 rates with peak and off-peak pricing on deepseek-flash (V4.1-Flash-1214) and deepseek-v4-pro, charging 2x during weekday 01:00–04:00 and 06:00–10:00 UTC windows.",
       },
       {
-        q: "Does batch mode cut both models by 50%?",
-        a: "Yes — asynchronous batch APIs apply a 50% discount across both DeepSeek and Anthropic Haiku for non-realtime workloads.",
+        q: "What is DeepSeek V4.1 Flash cache-hit pricing?",
+        a: "Cache hits on deepseek-flash cost $0.003/1M off-peak and $0.006/1M during peak UTC hours — making stable system prefixes drastically cheaper than uncached reads.",
       },
       {
-        q: "When does Claude 3.5 Haiku beat DeepSeek V3 on input price?",
-        a: "Only when 85%+ of your prompt sits inside Anthropic's warm prefix cache ($0.08/1M) and output tokens stay very short (<150 tokens per call).",
+        q: "When does Claude 3.5 Haiku beat DeepSeek Flash?",
+        a: "When US/EU data-residency rules prohibit DeepSeek endpoints, or when 50% Anthropic Batch API + 90% prompt caching aligns better with your SLA.",
       },
       {
         q: "What is the monthly cost of 2,500 daily extraction calls on each?",
-        a: "At 6,000 input and 800 output tokens with 35% caching, DeepSeek V3 runs roughly $160/mo compared to $445/mo on Claude 3.5 Haiku.",
+        a: "At 6,000 input and 800 output tokens with 35% caching during peak hours, DeepSeek V4.1 Flash runs ~$160/mo (or ~$80/mo off-peak) compared to ~$445/mo on Claude 3.5 Haiku.",
       },
       {
-        q: "How should a router pair Haiku or DeepSeek with frontier models?",
-        a: "Use DeepSeek V3 or Haiku as the Tier-1 classifier handling 70% of traffic, escalating only ambiguous or failed schema outputs to Sonnet 4 or GPT-4.1.",
+        q: "How should a router handle DeepSeek peak UTC windows?",
+        a: "Check UTC day/hour in middleware: keep latency-sensitive traffic on DeepSeek Flash or Gemini 2.5 Flash ($0.15/$0.60 flat) during 01-04 & 06-10 UTC, and run heavy batch jobs off-peak.",
+      },
+    ],
+  },
+  "deepseek-peak-vs-off-peak": {
+    slug: "deepseek-peak-vs-off-peak",
+    title: "DeepSeek V4 Peak vs Off-Peak Pricing Calculator (2026 Price Hike Guide)",
+    description:
+      "Simulate DeepSeek V4.1 Flash ($0.15 vs $0.30/1M) and DeepSeek V4 Pro ($0.66 vs $1.32/1M) across UTC peak windows and compare against Gemini 2.5 Flash.",
+    primaryId: "deepseek-v4-pro",
+    secondaryId: "deepseek-flash",
+    defaultInput: { inputTokens: 12000, outputTokens: 1500, callsPerDay: 1000, cachedRatio: 0.4, batch: false, window: "peak" },
+    takeaway:
+      "DeepSeek bills peak rates (2x off-peak) Mon–Fri during 01:00–04:00 and 06:00–10:00 UTC based on completion time; shifting cron evals out of those 7 weekday hours cuts DeepSeek spend by 50% immediately.",
+    pitfalls: [
+      "Requests started before 01:00 or 06:00 UTC that complete inside the peak window are billed at full 2x peak rates because DeepSeek bills on completion timestamp.",
+      "DeepSeek V4 Pro uncached input jumps from $0.66 to $1.32/1M and output from $1.98 to $3.96/1M during peak hours — approaching Gemini 2.5 Pro / GPT-4.1 territory.",
+      "DeepSeek Search and Fetch APIs also bill $0.75 per 1,000 successful tool calls separately from token consumption.",
+    ],
+    honestTradeoff:
+      "Choose DeepSeek V4.1 Flash ($0.15/$0.60 off-peak, $0.30/$1.20 peak) for general 1M-context agent & vision tasks, and only escalate to DeepSeek V4 Pro ($1.98/$3.96 output) for hard math or architecture reasoning. During weekday peak UTC hours, compare Gemini 2.5 Flash ($0.15/$0.60 flat) as an automatic overflow fallback.",
+    faqs: [
+      {
+        q: "What are DeepSeek's exact peak hours in UTC?",
+        a: "Peak hours run 01:00–04:00 UTC and 06:00–10:00 UTC, Monday through Friday (excluding Chinese public holidays). All other hours and weekends are off-peak at 50% lower rates.",
+      },
+      {
+        q: "How big was the 2026 DeepSeek API price increase?",
+        a: "Moving from legacy flat V3/R1 tiers to peak/off-peak V4 pricing raised certain peak/cache rates sharply (57% to 10x+ depending on tier), while off-peak cache hits remain $0.003/1M on deepseek-flash.",
+      },
+      {
+        q: "Does DeepSeek V4 Pro support 1M context?",
+        a: "Yes — both deepseek-flash (V4.1-Flash-1214) and deepseek-v4-pro support 1M context length and up to 384K output tokens.",
+      },
+      {
+        q: "Is Gemini 2.5 Flash cheaper than DeepSeek Flash during peak hours?",
+        a: "Yes on uncached input ($0.15 vs $0.30/1M) and output ($0.60 vs $1.20/1M) during weekday peak UTC hours, while DeepSeek Flash beats Gemini on warm cache hits ($0.006 vs $0.0375/1M).",
+      },
+      {
+        q: "How can Node.js or Python apps automate peak-hour fallback?",
+        a: "Use a UTC clock guard in your LLM router: detect Mon–Fri 01:00–04:00 or 06:00–10:00 UTC and route overflow or batchable jobs to off-peak queues or Gemini 2.5 Flash.",
       },
     ],
   },

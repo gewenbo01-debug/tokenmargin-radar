@@ -49,11 +49,11 @@ function sharedCss() {
 }
 
 export function renderHomePage(baseUrl) {
-  const initial = estimateAllModels({ inputTokens: 10000, outputTokens: 1500, callsPerDay: 500, cachedRatio: 0.4, batch: false });
+  const initial = estimateAllModels({ inputTokens: 10000, outputTokens: 1500, callsPerDay: 500, cachedRatio: 0.4, batch: false, window: "off-peak" });
   const rows = initial.models
     .map(
       (m) => `<tr>
-        <td><strong>${escapeHtml(m.name)}</strong><br><span class="muted">${escapeHtml(m.provider)} · ${m.contextK}k ctx</span></td>
+        <td><strong>${escapeHtml(m.name)}</strong><br><span class="muted">${escapeHtml(m.provider)} · ${m.contextK}k ctx${m.pricingRatesPer1M.peak ? ` · ${escapeHtml(m.timeOfUseWindow)}` : ""}</span></td>
         <td>$${m.pricingRatesPer1M.input} / $${m.pricingRatesPer1M.cachedInput}</td>
         <td>$${m.pricingRatesPer1M.output}</td>
         <td>$${m.costPerCallUsd.toFixed(5)}</td>
@@ -92,9 +92,9 @@ export function renderHomePage(baseUrl) {
 </head>
 <body>
 <div class="wrap">
-  <span class="pill">Stop Overpaying 3–10x on LLM APIs · 12 Frontier Models Benchmarked · $19 Router Kit</span>
+  <span class="pill">Stop Overpaying 3–10x on LLM APIs · 12 Frontier Models (DeepSeek V4 Peak/Off-Peak Live) · $19 Router Kit</span>
   <h1>${SERVICE_NAME}</h1>
-  <p class="muted">Defaulting every prompt to a flagship model quietly burns 70% of AI margin, <strong>but</strong> manual pricing sheets go stale weekly. After 1000 trials across 12 models (Claude 4, GPT-4.1/4o/o3-mini, Gemini 2.5, DeepSeek V3/R1, Grok 3 Mini) with prompt caching and 50% batch simulation, you can cut monthly token bills in 3 seconds.</p>
+  <p class="muted">Defaulting every prompt to a flagship model or hitting DeepSeek's 2x weekday peak hours quietly burns 70% of AI margin, <strong>but</strong> manual pricing sheets go stale weekly. After 1000 trials across 12 models (Claude 4, GPT-4.1/4o/o3-mini, Gemini 2.5, DeepSeek V4.1 Flash/V4 Pro Peak &amp; Off-Peak, Grok 3 Mini) with prompt caching and 50% batch simulation, you can cut monthly token bills in 3 seconds.</p>
 
   <div class="card">
     <h2>Interactive Prompt &amp; Monthly Cost Simulator</h2>
@@ -103,6 +103,14 @@ export function renderHomePage(baseUrl) {
       <div><label>Output Tokens / Call</label><input id="outTok" type="number" value="1500" min="1" /></div>
       <div><label>Calls / Day</label><input id="calls" type="number" value="500" min="1" /></div>
       <div><label>Cached Input Ratio (0–0.95)</label><input id="cache" type="number" step="0.05" value="0.40" min="0" max="0.95" /></div>
+      <div>
+        <label>DeepSeek UTC Window</label>
+        <select id="dsWindow">
+          <option value="off-peak">Off-Peak (50% off)</option>
+          <option value="peak">Peak (01–04 / 06–10 UTC Mon–Fri, 2x)</option>
+          <option value="auto">Auto (Current UTC Clock)</option>
+        </select>
+      </div>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px;">
       <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="batch" type="checkbox" style="width:auto;" /> Async Batch API (50% off)</label>
@@ -161,10 +169,11 @@ export function renderHomePage(baseUrl) {
 
   <div class="footer">
     Ecosystem:
-    <a href="https://payrail-radar.vercel.app">PayRail Radar</a> ·
-    <a href="https://x402-launch-kit-omega.vercel.app">x402 LaunchKit</a> ·
-    <a href="https://agentread-x402.vercel.app">AgentRead x402</a> ·
-    <a href="https://chainpulse-x402.vercel.app">ChainPulse x402</a> ·
+    <a href="https://payrail.psyverse.fun">PayRail Radar</a> ·
+    <a href="https://x402-kit.psyverse.fun">x402 LaunchKit</a> ·
+    <a href="https://agentread.psyverse.fun">AgentRead x402</a> ·
+    <a href="https://chainpulse.psyverse.fun">ChainPulse x402</a> ·
+    <a href="https://sovereign-ai.psyverse.fun">Sovereign AI Hub ($59 Bundle)</a> ·
     <a href="${VENDING_PORTAL}">Sovereign Vending</a>
   </div>
 </div>
@@ -176,15 +185,16 @@ async function recalc() {
     outputTokens: document.getElementById("outTok").value,
     callsPerDay: document.getElementById("calls").value,
     cachedRatio: document.getElementById("cache").value,
+    window: document.getElementById("dsWindow").value,
     batch: document.getElementById("batch").checked ? "true" : "false"
   });
   const res = await fetch("/api/estimate?" + q.toString());
   const data = await res.json();
   document.getElementById("summaryText").textContent =
-    "Cheapest: " + data.summary.cheapestModel + " ($" + data.summary.cheapestMonthlyUsd + "/mo) · Saves $" +
+    "Cheapest (" + data.workload.deepseekWindow + "): " + data.summary.cheapestModel + " ($" + data.summary.cheapestMonthlyUsd + "/mo) · Saves $" +
     data.summary.maxMonthlySavingsVsGpt4oUsd + "/mo vs GPT-4o";
   document.getElementById("rows").innerHTML = data.models.map(m =>
-    "<tr><td><strong>" + m.name + "</strong><br><span class='muted'>" + m.provider + " · " + m.contextK + "k ctx</span></td>" +
+    "<tr><td><strong>" + m.name + "</strong><br><span class='muted'>" + m.provider + " · " + m.contextK + "k ctx" + (m.pricingRatesPer1M.peak ? " · " + m.timeOfUseWindow : "") + "</span></td>" +
     "<td>$" + m.pricingRatesPer1M.input + " / $" + m.pricingRatesPer1M.cachedInput + "</td>" +
     "<td>$" + m.pricingRatesPer1M.output + "</td>" +
     "<td>$" + m.costPerCallUsd.toFixed(5) + "</td>" +
@@ -292,6 +302,14 @@ export function renderComparisonPage(slug, baseUrl) {
       <div><label for="cmpOut">Output Tokens / Call</label><input id="cmpOut" type="number" min="1" value="${def.outputTokens}" /></div>
       <div><label for="cmpCalls">Calls / Day</label><input id="cmpCalls" type="number" min="1" value="${def.callsPerDay}" /></div>
       <div><label for="cmpCache">Cached Input Ratio (0–0.95)</label><input id="cmpCache" type="number" step="0.05" min="0" max="0.95" value="${def.cachedRatio}" /></div>
+      <div>
+        <label for="cmpWindow">DeepSeek UTC Window</label>
+        <select id="cmpWindow">
+          <option value="off-peak" ${def.window === "peak" ? "" : "selected"}>Off-Peak (50% off)</option>
+          <option value="peak" ${def.window === "peak" ? "selected" : ""}>Peak (01–04 / 06–10 UTC Mon–Fri)</option>
+          <option value="auto">Auto (Current UTC Clock)</option>
+        </select>
+      </div>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;">
       <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="cmpBatch" type="checkbox" style="width:auto;" ${def.batch ? "checked" : ""} /> Async Batch API (50% off)</label>
@@ -345,6 +363,7 @@ async function recalcCompare() {
     outputTokens: document.getElementById("cmpOut").value,
     callsPerDay: document.getElementById("cmpCalls").value,
     cachedRatio: document.getElementById("cmpCache").value,
+    window: document.getElementById("cmpWindow").value,
     batch: document.getElementById("cmpBatch").checked ? "true" : "false"
   });
   const res = await fetch("/api/estimate?" + q.toString());

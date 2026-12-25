@@ -107,6 +107,7 @@ export function buildOpenApiSpec(baseUrl) {
             { name: "callsPerDay", in: "query", required: false, schema: { type: "number" } },
             { name: "cachedRatio", in: "query", required: false, schema: { type: "number" } },
             { name: "batch", in: "query", required: false, schema: { type: "boolean" } },
+            { name: "window", in: "query", required: false, schema: { type: "string", enum: ["off-peak", "peak", "auto"] } },
           ],
           responses: { 200: { description: "Ranked LLM cost estimates" } },
         },
@@ -124,6 +125,7 @@ export function buildOpenApiSpec(baseUrl) {
             { name: "monthlyBudgetUsd", in: "query", required: false, schema: { type: "number" } },
             { name: "inputTokens", in: "query", required: false, schema: { type: "number" } },
             { name: "outputTokens", in: "query", required: false, schema: { type: "number" } },
+            { name: "window", in: "query", required: false, schema: { type: "string", enum: ["off-peak", "peak", "auto"] } },
           ],
           responses: {
             200: { description: "3-tier routing policy JSON & capacity multiplier" },

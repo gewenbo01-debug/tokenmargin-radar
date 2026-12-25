@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRICING } from "../src/config.js";
-import { estimateAllModels, LLM_MODELS, optimizeModelRoute } from "../src/models.js";
+import { estimateAllModels, isDeepSeekPeakUtc, LLM_MODELS, optimizeModelRoute } from "../src/models.js";
 import { handleNodeRequest } from "../src/router.js";
 import { buildZipBuffer, issueKitToken, parseUsdcTransfersFromReceipt, verifyKitToken } from "../src/txVerifier.js";
 
@@ -21,6 +21,14 @@ assert.ok(opusBatch.monthlyCostUsd < opusStd.monthlyCostUsd * 0.55);
 const routePlan = optimizeModelRoute({ task: "coding", monthlyBudgetUsd: 100, inputTokens: 8000, outputTokens: 1500 });
 assert.ok(routePlan.recommendedTiers.tier1_fastRouter.id);
 assert.ok(routePlan.economics.capacityMultiplier >= 1);
+
+assert.equal(isDeepSeekPeakUtc(new Date("2026-12-25T02:00:00Z")), true);
+assert.equal(isDeepSeekPeakUtc(new Date("2026-12-25T05:00:00Z")), false);
+assert.equal(isDeepSeekPeakUtc(new Date("2026-12-26T02:00:00Z")), false);
+const dsOffPeak = estimateAllModels({ inputTokens: 1000000, outputTokens: 1000000, callsPerDay: 1, cachedRatio: 0, window: "off-peak" }).models.find((m) => m.id === "deepseek-flash");
+const dsPeak = estimateAllModels({ inputTokens: 1000000, outputTokens: 1000000, callsPerDay: 1, cachedRatio: 0, window: "peak" }).models.find((m) => m.id === "deepseek-flash");
+assert.equal(dsOffPeak.costPerCallUsd, 0.75);
+assert.equal(dsPeak.costPerCallUsd, 1.5);
 
 console.log("2) Unit test: ZIP archive structure, HMAC license & USDC transfer log parser...");
 const zipBuf = buildZipBuffer();
@@ -72,6 +80,7 @@ try {
   for (const slug of [
     "claude-sonnet-4-vs-gpt-4o",
     "deepseek-v3-vs-claude-haiku",
+    "deepseek-peak-vs-off-peak",
     "gemini-2-5-pro-vs-claude-opus-4",
     "prompt-caching-vs-standard",
     "batch-api-50pct-savings",
@@ -86,7 +95,9 @@ try {
 
   const sitemap = await fetch(`${base}/sitemap.xml`);
   assert.equal(sitemap.status, 200);
-  assert.ok((await sitemap.text()).includes("/compare/batch-api-50pct-savings"));
+  const sitemapXml = await sitemap.text();
+  assert.ok(sitemapXml.includes("/compare/batch-api-50pct-savings"));
+  assert.ok(sitemapXml.includes("/compare/deepseek-peak-vs-off-peak"));
 
   const paid402 = await fetch(`${base}/api/route-optimize`);
   assert.equal(paid402.status, 402);

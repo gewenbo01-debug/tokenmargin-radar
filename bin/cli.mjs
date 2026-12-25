@@ -6,7 +6,7 @@ import readline from "node:readline";
 import { handleMcpRequest } from "../src/mcp.js";
 import { estimateAllModels } from "../src/models.js";
 
-const DEFAULT_BASE_URL = "https://tokenmargin-radar.vercel.app";
+const DEFAULT_BASE_URL = "https://tokenmargin.psyverse.fun";
 
 function runStdioMcp() {
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -45,9 +45,10 @@ async function main() {
     const outputTokens = Number(args[idx + 2] ?? 1500);
     const callsPerDay = Number(args[idx + 3] ?? 500);
     const cachedRatio = Number(args[idx + 4] ?? 0.5);
+    const windowMode = args[idx + 5] || "off-peak";
     console.log(
       JSON.stringify(
-        estimateAllModels({ inputTokens, outputTokens, callsPerDay, cachedRatio, batch: false }),
+        estimateAllModels({ inputTokens, outputTokens, callsPerDay, cachedRatio, batch: false, window: windowMode }),
         null,
         2
       )
