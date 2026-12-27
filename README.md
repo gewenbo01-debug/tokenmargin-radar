@@ -1,6 +1,8 @@
 # TokenMargin Radar
 
 [![TokenMargin Radar MCP connector](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/tokenmargin-radar/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/tokenmargin-radar)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gewenbo01-debug-tokenmargin-radar-6e613bd2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gewenbo01-debug-tokenmargin-radar-6e613bd2)
+
 
 Live LLM API Pricing Calculator, Prompt Caching Simulator, Multi-Provider Budget Router Kit ($19), and local `stdio` + remote Streamable HTTP MCP Server.
 
