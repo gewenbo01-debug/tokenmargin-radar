@@ -9,9 +9,15 @@ import { handleNodeRequest } from "../src/router.js";
 import { buildZipBuffer, issueKitToken, parseUsdcTransfersFromReceipt, verifyKitToken } from "../src/txVerifier.js";
 
 console.log("1) Unit test: LLM pricing math & 3-tier route optimizer...");
-assert.equal(LLM_MODELS.length, 12);
+assert.equal(LLM_MODELS.length, 15);
 const est = estimateAllModels({ inputTokens: 10000, outputTokens: 1500, callsPerDay: 500, cachedRatio: 0.5, batch: false });
-assert.equal(est.models.length, 12);
+assert.equal(est.models.length, 15);
+const g38 = est.models.find((m) => m.id === "gemini-3.8-flash");
+assert.equal(g38.pricingRatesPer1M.input, 1.5);
+assert.equal(g38.pricingRatesPer1M.output, 7.5);
+const gLite = est.models.find((m) => m.id === "gemini-3.5-flash-lite");
+assert.equal(gLite.pricingRatesPer1M.input, 0.3);
+assert.equal(gLite.pricingRatesPer1M.output, 2.5);
 assert.ok(est.summary.maxMonthlySavingsVsGpt4oUsd > 0);
 const batchEst = estimateAllModels({ inputTokens: 10000, outputTokens: 1500, callsPerDay: 500, cachedRatio: 0, batch: true });
 const opusBatch = batchEst.models.find((m) => m.id === "claude-opus-4");
@@ -85,6 +91,7 @@ try {
     "prompt-caching-vs-standard",
     "batch-api-50pct-savings",
     "openai-skydive-vs-kalino-tokenmargin",
+    "gemini-flash-2027-price-hike-alternatives",
   ]) {
     const seo = await fetch(`${base}/compare/${slug}`);
     assert.equal(seo.status, 200);
@@ -100,6 +107,7 @@ try {
   assert.ok(sitemapXml.includes("/compare/batch-api-50pct-savings"));
   assert.ok(sitemapXml.includes("/compare/deepseek-peak-vs-off-peak"));
   assert.ok(sitemapXml.includes("/compare/openai-skydive-vs-kalino-tokenmargin"));
+  assert.ok(sitemapXml.includes("/compare/gemini-flash-2027-price-hike-alternatives"));
 
   const paid402 = await fetch(`${base}/api/route-optimize`);
   assert.equal(paid402.status, 402);
@@ -141,7 +149,7 @@ try {
     }),
   });
   const callJson = await mcpCall.json();
-  assert.equal(callJson.result.structuredContent.models.length, 12);
+  assert.equal(callJson.result.structuredContent.models.length, 15);
 
   console.log("4) CLI & stdio MCP roundtrip test...");
   const cliPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../bin/cli.mjs");

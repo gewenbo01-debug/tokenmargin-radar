@@ -10,14 +10,14 @@ export function buildTokenMarginKitFiles() {
 Zero-dependency LLM token cost guard, daily USD circuit breaker, prompt-caching cost calculator, and multi-provider fallback router for Node.js and Python.
 
 ## Included Files
-- \`pricing-matrix.json\` — Up-to-date per-1M token pricing (input, cached input, output, batch) for 12 models.
+- \`pricing-matrix.json\` — Up-to-date per-1M token pricing (input, cached input, output, batch) for 15 models (incl. Jan 1, 2027 Gemini 3.8/3.6 Flash 2x hike).
 - \`node/cost-guard.mjs\` — Zero-dependency Node.js token estimator, budget circuit breaker & tiered router.
 - \`python/cost_guard.py\` — Zero-dependency Python token estimator, budget guard & tiered router.
 - \`examples/budget-middleware.mjs\` — Drop-in HTTP middleware enforcing per-tenant / daily USD caps.
 - \`PROMPT_CACHING_PLAYBOOK.md\` — Actionable checklist to cut recurring LLM API bills by 50%-90%.
 `;
 
-  const matrix = JSON.stringify({ updated: "2026-12-25", unit: "USD per 1M tokens", deepseekPeakUtc: ["01:00-04:00 Mon-Fri", "06:00-10:00 Mon-Fri"], models: LLM_MODELS }, null, 2);
+  const matrix = JSON.stringify({ updated: "2027-01-01", unit: "USD per 1M tokens", deepseekPeakUtc: ["01:00-04:00 Mon-Fri", "06:00-10:00 Mon-Fri"], models: LLM_MODELS }, null, 2);
 
   const nodeGuard = `import pricing from "../pricing-matrix.json" with { type: "json" };
 
@@ -39,6 +39,9 @@ const MODEL_ALIASES = {
   "deepseek-chat": "deepseek-flash",
   "deepseek-v4-flash": "deepseek-flash",
   "deepseek-reasoner": "deepseek-v4-pro",
+  "gemini-flash-lite": "gemini-3.5-flash-lite",
+  "gemini-3.8-flash-latest": "gemini-3.8-flash",
+  "gemini-3.6-flash-latest": "gemini-3.6-flash",
 };
 
 export function estimateTokensRough(text = "") {
@@ -76,7 +79,7 @@ export class CostGuardRouter {
     return Number((inUsd + outUsd).toFixed(6));
   }
 
-  selectModel({ complexity = "routine", preferredModel = "gpt-4.1", avoidDeepSeekPeak = true } = {}) {
+  selectModel({ complexity = "routine", preferredModel = "gpt-4.1", avoidDeepSeekPeak = true, avoidGemini2027Hike = true } = {}) {
     const spent = this.getDailySpend();
     if (spent >= this.dailyBudgetUsd) {
       throw new BudgetExceededError(\`Daily LLM budget $\${this.dailyBudgetUsd} exhausted (spent $\${spent.toFixed(4)})\`);
@@ -85,7 +88,11 @@ export class CostGuardRouter {
       return avoidDeepSeekPeak && isDeepSeekPeakUtc() ? "gemini-2.5-flash" : "deepseek-flash";
     }
     if (complexity === "critical") return "claude-opus-4";
-    return MODEL_ALIASES[preferredModel] || preferredModel;
+    const resolved = MODEL_ALIASES[preferredModel] || preferredModel;
+    if (avoidGemini2027Hike && (resolved === "gemini-3.8-flash" || resolved === "gemini-3.6-flash")) {
+      return avoidDeepSeekPeak && isDeepSeekPeakUtc() ? "gemini-3.5-flash-lite" : "deepseek-flash";
+    }
+    return resolved;
   }
 
   recordSpend(usd) {
@@ -109,6 +116,9 @@ def is_deepseek_peak_utc(now: datetime | None = None) -> bool:
 
 DEFAULT_RATES_PER_1M = {
     "gemini-2.5-flash": (0.15, 0.0375, 0.60),
+    "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
+    "gemini-3.8-flash": (1.50, 0.15, 7.50),
+    "gemini-3.6-flash": (1.50, 0.15, 7.50),
     "deepseek-flash": (0.15, 0.003, 0.60),
     "deepseek-flash-peak": (0.30, 0.006, 1.20),
     "deepseek-v4-pro": (0.66, 0.022, 1.98),
@@ -136,7 +146,7 @@ class CostGuardRouter:
         cached_in = input_tokens * cached_ratio
         return round((uncached_in * in_rate + cached_in * cached_rate + output_tokens * out_rate) / 1_000_000, 6)
 
-    def select_model(self, complexity: str = "routine", preferred: str = "gpt-4.1", avoid_deepseek_peak: bool = True) -> str:
+    def select_model(self, complexity: str = "routine", preferred: str = "gpt-4.1", avoid_deepseek_peak: bool = True, avoid_gemini_2027_hike: bool = True) -> str:
         spent = self.spend_by_day.get(self._today(), 0.0)
         if spent >= self.daily_budget_usd:
             raise BudgetExceededError(f"Daily budget {self.daily_budget_usd} reached")
@@ -144,7 +154,11 @@ class CostGuardRouter:
             if avoid_deepseek_peak and is_deepseek_peak_utc():
                 return "gemini-2.5-flash"
             return "deepseek-flash"
-        return "claude-opus-4" if complexity == "critical" else preferred
+        if complexity == "critical":
+            return "claude-opus-4"
+        if avoid_gemini_2027_hike and preferred in ("gemini-3.8-flash", "gemini-3.6-flash"):
+            return "gemini-3.5-flash-lite" if (avoid_deepseek_peak and is_deepseek_peak_utc()) else "deepseek-flash"
+        return preferred
 
     def record_spend(self, usd: float) -> float:
         day = self._today()
@@ -178,6 +192,7 @@ export function createBudgetMiddleware() {
 3. Avoid DeepSeek's 2x weekday peak UTC windows (01:00-04:00 & 06:00-10:00 UTC Mon-Fri) for batchable jobs, or fail over to Gemini 2.5 Flash ($0.15/$0.60 flat).
 4. Move overnight evals and batch enrichment to 50%-off Batch APIs (OpenAI, Anthropic, Google).
 5. Add a hard daily USD circuit breaker before deploying autonomous loops.
+6. Avoid the Jan 1, 2027 Gemini 3.8/3.6 Flash 2x hike ($1.50/$7.50 per 1M) for routine JSON extraction: fail over to DeepSeek V4.1 Flash ($0.15/$0.60 off-peak) or Gemini 3.5 Flash-Lite ($0.30/$2.50, spared).
 `;
 
   return [

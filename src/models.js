@@ -15,6 +15,9 @@ export const MODEL_ALIASES = {
   "deepseek-chat": "deepseek-flash",
   "deepseek-v4-flash": "deepseek-flash",
   "deepseek-reasoner": "deepseek-v4-pro",
+  "gemini-flash-lite": "gemini-3.5-flash-lite",
+  "gemini-3.8-flash-latest": "gemini-3.8-flash",
+  "gemini-3.6-flash-latest": "gemini-3.6-flash",
 };
 
 export const LLM_MODELS = [
@@ -50,6 +53,48 @@ export const LLM_MODELS = [
     strengths: ["extraction", "chat", "summarization", "vision"],
     qualityScore: 86,
     latencyTier: "ultra-fast",
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    name: "Gemini 3.5 Flash-Lite (Spared Jan 1)",
+    provider: "Google",
+    tier: "budget",
+    inputPer1M: 0.30,
+    cachedInputPer1M: 0.03,
+    outputPer1M: 2.50,
+    batchDiscountPct: 50,
+    contextK: 1000,
+    strengths: ["extraction", "chat", "classification", "vision"],
+    qualityScore: 87,
+    latencyTier: "ultra-fast",
+  },
+  {
+    id: "gemini-3.8-flash",
+    name: "Gemini 3.8 Flash (Jan 1 2x Hike)",
+    provider: "Google",
+    tier: "balanced",
+    inputPer1M: 1.50,
+    cachedInputPer1M: 0.15,
+    outputPer1M: 7.50,
+    batchDiscountPct: 50,
+    contextK: 1000,
+    strengths: ["coding", "agent-workflows", "extraction", "vision"],
+    qualityScore: 93,
+    latencyTier: "fast",
+  },
+  {
+    id: "gemini-3.6-flash",
+    name: "Gemini 3.6 Flash (Jan 1 2x Hike)",
+    provider: "Google",
+    tier: "balanced",
+    inputPer1M: 1.50,
+    cachedInputPer1M: 0.15,
+    outputPer1M: 7.50,
+    batchDiscountPct: 50,
+    contextK: 1000,
+    strengths: ["coding", "extraction", "summarization", "vision"],
+    qualityScore: 91,
+    latencyTier: "fast",
   },
   {
     id: "gpt-4o-mini",
@@ -669,6 +714,46 @@ export const SEO_GUIDES = {
       {
         q: "Should teams still keep a frontier model for final code review?",
         a: "Yes. Route file discovery and triage to Flash or Haiku, and escalate only ambiguous diffs or security reviews to GPT-4.1, Sonnet 4, or Opus 4.",
+      },
+    ],
+  },
+  "gemini-flash-2027-price-hike-alternatives": {
+    slug: "gemini-flash-2027-price-hike-alternatives",
+    title: "Gemini 3.8 & 3.6 Flash 2027 2x Price Hike Calculator & Fallback Alternatives",
+    description:
+      "Compare Jan 1, 2027 Gemini 3.8/3.6 Flash doubled pricing ($1.50/$7.50 per 1M, up from $0.75/$3.75) against DeepSeek V4.1 Flash, Gemini 3.5 Flash-Lite, and GPT-4o mini.",
+    primaryId: "gemini-3.8-flash",
+    secondaryId: "deepseek-flash",
+    defaultInput: { inputTokens: 15000, outputTokens: 2000, callsPerDay: 1200, cachedRatio: 0.4, batch: false, window: "off-peak" },
+    takeaway:
+      "On January 1, 2027, Gemini 3.8 Flash and 3.6 Flash double across input ($0.75 to $1.50/1M), output ($3.75 to $7.50/1M), caching ($0.075 to $0.15/1M), batch, and TTS; routing routine traffic to DeepSeek V4.1 Flash or Gemini 3.5 Flash-Lite recovers 75% to 90% of that margin loss.",
+    pitfalls: [
+      "Same model ID, double invoice overnight: Gemini 3.8 Flash and 3.6 Flash jump from $0.75/$3.75 to $1.50/$7.50 per 1M on Jan 1, 2027 with zero code change — doubling caching, batch, priority, and Gemini 3.8 TTS bills too.",
+      "Thinking tokens bill at the new $7.50/1M output tier on Gemini 3.8 Flash, turning verbose chain-of-thought extraction jobs 12.5x costlier than DeepSeek V4.1 Flash off-peak ($0.60/1M).",
+      "Blindly migrating everything to DeepSeek V4.1 Flash without checking UTC clock windows hits 2x weekday peak rates (01:00–04:00 & 06:00–10:00 UTC), eroding half your migration savings unless your router fails over to Flash-Lite or GPT-4o mini.",
+    ],
+    honestTradeoff:
+      "Choose Gemini Flash if enterprise compliance, Google Vertex VPC peering, or native 1M multimodal audio/video ingestion matter more than token margin even at $1.50/$7.50 per 1M on Gemini 3.8 Flash. Migrate high-volume text, JSON extraction, and agent classification steps to DeepSeek V4.1 Flash ($0.15/$0.60 off-peak) or Gemini 3.5 Flash-Lite ($0.30/$2.50, spared from the Jan 1 hike) via a deterministic tier router.",
+    faqs: [
+      {
+        q: "Which Gemini models doubled in price on January 1, 2027?",
+        a: "Google doubled paid API rates for Gemini 3.8 Flash and Gemini 3.6 Flash on Jan 1, 2027 — raising input from $0.75 to $1.50/1M, output from $3.75 to $7.50/1M, cached input from $0.075 to $0.15/1M, and doubling Batch, Priority, and Gemini 3.8 TTS pricing.",
+      },
+      {
+        q: "Was Gemini Flash-Lite affected by the January 1, 2027 price hike?",
+        a: "No. Gemini 3.5 Flash-Lite ($0.30/1M input, $0.03/1M cached, $2.50/1M output) was spared from the Jan 1, 2027 2x increase, making it the lowest-friction stay-in-Vertex downgrade.",
+      },
+      {
+        q: "How much cheaper is DeepSeek V4.1 Flash vs post-hike Gemini 3.8 Flash?",
+        a: "At 15,000 input tokens and 2,000 output tokens across 1,200 daily calls with 40% caching, post-hike Gemini 3.8 Flash costs ~$1,074/mo versus ~$98/mo on DeepSeek V4.1 Flash off-peak (or ~$197/mo during weekday peak UTC hours).",
+      },
+      {
+        q: "Can I keep Gemini 3.8 Flash only for hard tasks and downgrade routine calls?",
+        a: "Yes. Use a 3-tier CostGuard router: send 70% of classification/extraction to Gemini 3.5 Flash-Lite or DeepSeek V4.1 Flash, 25% to Gemini 3.8 Flash or GPT-4.1, and 5% critical escalations to Sonnet 4 or Opus 4.",
+      },
+      {
+        q: "Does the 50% Batch API discount still apply to Gemini 3.8 Flash after Jan 1, 2027?",
+        a: "Yes, Batch API still cuts the new standard rates by 50% ($0.75/1M input and $3.75/1M output) — which ironically equals what real-time Gemini 3.8 Flash cost before the Jan 1 hike.",
       },
     ],
   },

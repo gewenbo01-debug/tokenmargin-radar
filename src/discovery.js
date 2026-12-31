@@ -32,13 +32,13 @@ export function buildX402Catalog(baseUrl) {
         path: "/api/models",
         method: "GET",
         pricing: "free",
-        description: "Full 12-model LLM pricing catalog (input, cached input, output, batch discounts).",
+        description: "Full 15-model LLM pricing catalog (including Jan 1 2027 Gemini 3.8/3.6 Flash 2x rates, caching, batch discounts).",
       },
       {
         path: "/api/estimate",
         method: "GET",
         pricing: "free",
-        description: "Compare per-call, daily, and monthly cost across all 12 LLM models with caching & batch toggles.",
+        description: "Compare per-call, daily, and monthly cost across all 15 LLM models with caching & batch toggles.",
       },
       {
         path: "/api/route-optimize",
@@ -72,7 +72,7 @@ export function buildOpenApiSpec(baseUrl) {
       version: SERVICE_VERSION,
       description: "Live LLM API Pricing Calculator, Multi-Provider Router & On-Chain Kit Fulfillment API.",
       "x-guidance":
-        "Use FREE GET /api/estimate?inputTokens=10000&outputTokens=1500&callsPerDay=500 for instant 12-model cost rankings. Use PAID GET /api/route-optimize ($0.005 Base USDC via x402) for a 3-tier routing policy.",
+        "Use FREE GET /api/estimate?inputTokens=10000&outputTokens=1500&callsPerDay=500 for instant 15-model cost rankings (incl. Jan 1 2027 Gemini 3.8/3.6 Flash 2x hike). Use PAID GET /api/route-optimize ($0.005 Base USDC via x402) for a 3-tier routing policy.",
       contact: {
         name: `GeWenbo (${ENS_NAME})`,
         url: PAYMENT_PORTAL,
@@ -91,7 +91,7 @@ export function buildOpenApiSpec(baseUrl) {
       "/api/models": {
         get: {
           operationId: "listLlmModels",
-          summary: "List 12 LLM pricing profiles",
+          summary: "List 15 LLM pricing profiles",
           security: [],
           responses: { 200: { description: "Model catalog" } },
         },
@@ -99,7 +99,7 @@ export function buildOpenApiSpec(baseUrl) {
       "/api/estimate": {
         get: {
           operationId: "estimateLlmCost",
-          summary: "Free 12-model LLM monthly cost comparison",
+          summary: "Free 15-model LLM monthly cost comparison",
           security: [],
           parameters: [
             { name: "inputTokens", in: "query", required: false, schema: { type: "number" } },
@@ -165,7 +165,7 @@ export function buildLlmsTxt(baseUrl) {
 
 ## Live Endpoints
 - Interactive Calculator & $19 Kit Storefront: ${baseUrl}/
-- Free 12-Model Cost Estimator: ${baseUrl}/api/estimate?inputTokens=10000&outputTokens=1500&callsPerDay=500&cachedRatio=0.4
+- Free 15-Model Cost Estimator: ${baseUrl}/api/estimate?inputTokens=10000&outputTokens=1500&callsPerDay=500&cachedRatio=0.4
 - Paid 3-Tier Route Optimizer ($0.005 Base USDC via x402): ${baseUrl}/api/route-optimize
 - Remote MCP Endpoint (Streamable HTTP): ${baseUrl}/mcp
 - On-Chain $19 Router Kit ZIP Verifier: POST ${baseUrl}/api/verify-tx

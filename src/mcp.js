@@ -10,9 +10,9 @@ export const MCP_TOOLS = [
   {
     name: "compare_llm_models",
     description:
-      "FREE. Return the live pricing matrix (input, cached input, output, batch discount, context window) for 12 frontier & efficiency LLM models.",
+      "FREE. Return the live pricing matrix (input, cached input, output, batch discount, context window) for 15 frontier & efficiency LLM models (incl. Jan 1 2027 Gemini 3.8/3.6 Flash 2x rates).",
     annotations: {
-      title: "Compare 12 LLM Model Pricing Rates",
+      title: "Compare 15 LLM Model Pricing Rates",
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -27,7 +27,7 @@ export const MCP_TOOLS = [
   {
     name: "estimate_llm_cost",
     description:
-      "FREE. Calculate per-call, daily, and monthly USD costs across 12 LLMs given inputTokens, outputTokens, callsPerDay, cachedRatio, and batch mode.",
+      "FREE. Calculate per-call, daily, and monthly USD costs across 15 LLMs given inputTokens, outputTokens, callsPerDay, cachedRatio, and batch mode.",
     annotations: {
       title: "Estimate Monthly LLM API Cost",
       readOnlyHint: true,

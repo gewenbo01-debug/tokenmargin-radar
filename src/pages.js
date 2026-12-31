@@ -71,12 +71,12 @@ export function renderHomePage(baseUrl) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>${SERVICE_NAME} — Stop Overpaying 3–10x on LLM APIs (12 Models Benchmarked)</title>
-  <meta name="description" content="Compare 12 LLM API pricing rates (Claude, GPT, Gemini, DeepSeek, Grok), simulate prompt caching and batch discounts, and deploy a multi-provider budget router." />
+  <title>Cut 70% LLM Cost ($1.50/$7.50 Jan 1 Gemini 2x Hike) — ${SERVICE_NAME}</title>
+  <meta name="description" content="Compare 15 LLM API pricing rates including the Jan 1, 2027 Gemini 3.8/3.6 Flash 2x hike ($1.50/$7.50), DeepSeek V4.1 Flash, Claude 4, GPT-4.1, caching & batch discounts." />
   <meta name="author" content="Gewenbo" />
   <link rel="canonical" href="${escapeHtml(baseUrl)}/" />
-  <meta property="og:title" content="TokenMargin Radar — LLM API Pricing Simulator" />
-  <meta property="og:description" content="Compare 12 LLM API pricing rates, prompt caching and batch discounts." />
+  <meta property="og:title" content="TokenMargin Radar — LLM API Pricing Simulator (15 Models)" />
+  <meta property="og:description" content="Compare 15 LLM API pricing rates, Jan 1 Gemini 3.8/3.6 Flash 2x price hike alternatives, prompt caching & batch discounts." />
   <meta property="og:url" content="${escapeHtml(baseUrl)}/" />
   <meta property="og:site_name" content="Psyverse" />
   <meta property="og:type" content="website" />
@@ -92,9 +92,9 @@ export function renderHomePage(baseUrl) {
 </head>
 <body>
 <div class="wrap">
-  <span class="pill">Stop Overpaying 3–10x on LLM APIs · 12 Frontier Models (DeepSeek V4 Peak/Off-Peak Live) · $19 Router Kit</span>
+  <span class="pill">Cut 70% LLM API Cost · 15 Models (Jan 1 Gemini 3.8/3.6 Flash 2x Hike $1.50/$7.50) · $19 Router Kit</span>
   <h1>${SERVICE_NAME}</h1>
-  <p class="muted">Defaulting every prompt to a flagship model or hitting DeepSeek's 2x weekday peak hours quietly burns 70% of AI margin, <strong>but</strong> manual pricing sheets go stale weekly. After 1000 trials across 12 models (Claude 4, GPT-4.1/4o/o3-mini, Gemini 2.5, DeepSeek V4.1 Flash/V4 Pro Peak &amp; Off-Peak, Grok 3 Mini) with prompt caching and 50% batch simulation, you can cut monthly token bills in 3 seconds.</p>
+  <p class="muted">Defaulting every prompt to a flagship model, eating the Jan 1, 2027 Gemini 3.8/3.6 Flash 2x price hike ($1.50/$7.50 per 1M), or hitting DeepSeek's 2x weekday peak hours quietly burns 70% of AI cost margin, <strong>but</strong> manual pricing sheets go stale weekly. After 1000 trials across 15 models (Gemini 3.8/3.6 Flash, Flash-Lite, 2.5 Flash/Pro, Claude 4, GPT-4.1/4o/o3-mini, DeepSeek V4.1 Flash/V4 Pro, Grok 3 Mini) with prompt caching and 50% batch simulation, you can cut monthly token bills in 3 seconds.</p>
 
   <div class="card">
     <h2>Interactive Prompt &amp; Monthly Cost Simulator</h2>
@@ -114,7 +114,7 @@ export function renderHomePage(baseUrl) {
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px;">
       <label style="display:inline-flex;align-items:center;gap:6px;margin:0;"><input id="batch" type="checkbox" style="width:auto;" /> Async Batch API (50% off)</label>
-      <button onclick="recalc()">Recalculate 12 Models</button>
+      <button onclick="recalc()">Recalculate 15 Models</button>
       <span id="summaryText" class="muted">Cheapest: ${escapeHtml(initial.summary.cheapestModel)} ($${initial.summary.cheapestMonthlyUsd}/mo) · Saves $${initial.summary.maxMonthlySavingsVsGpt4oUsd}/mo vs GPT-4o</span>
     </div>
     <table>
@@ -175,6 +175,7 @@ export function renderHomePage(baseUrl) {
     <a href="https://chainpulse.psyverse.fun">ChainPulse x402</a> ·
     <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> ·
     <a href="https://sovereign-ai.psyverse.fun">Sovereign AI Hub (123 Tools · All-121-Kit $59)</a> ·
+    <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout ($59 vs $2,499)</a> ·
     <a href="${VENDING_PORTAL}">Sovereign Vending</a>
   </div>
 </div>
@@ -353,7 +354,7 @@ export function renderComparisonPage(slug, baseUrl) {
 
   <div class="card" style="margin-top:16px;">
     <h2>Deploy Automated Model Routing &amp; Budget Guardrails</h2>
-    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers, or unlock the <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> / <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">All-121-Kit Bundle ($59 vs $2,499, 123 live tools)</a>.</p>
+    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers, or unlock the <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> / <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">All-121-Kit Bundle ($59 vs $2,499, 123 live tools)</a> or <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout</a>.</p>
     <a class="btn" href="/">Open Calculator &amp; Kit Checkout</a>
   </div>
 </div>
