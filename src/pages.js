@@ -174,8 +174,8 @@ export function renderHomePage(baseUrl) {
     <a href="https://agentread.psyverse.fun">AgentRead x402</a> ·
     <a href="https://chainpulse.psyverse.fun">ChainPulse x402</a> ·
     <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> ·
-    <a href="https://sovereign-ai.psyverse.fun">Sovereign AI Hub (127 Tools · All-125-Kit $59)</a> ·
-    <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout ($59 vs $2,575)</a> ·
+    <a href="https://sovereign-ai.psyverse.fun">Sovereign AI Hub (128 Tools · All-126-Kit $59)</a> ·
+    <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout ($59 vs $2,594)</a> ·
     <a href="${VENDING_PORTAL}">Sovereign Vending</a>
   </div>
 </div>
@@ -354,7 +354,7 @@ export function renderComparisonPage(slug, baseUrl) {
 
   <div class="card" style="margin-top:16px;">
     <h2>Deploy Automated Model Routing &amp; Budget Guardrails</h2>
-    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers, or unlock the <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> / <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">All-125-Kit Bundle ($59 vs $2,575, 127 live tools)</a> or <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout</a>.</p>
+    <p>Get the zero-dependency Node.js + Python <strong>TokenMargin Pro Router Kit ($${PRICING.kitUsd})</strong> with daily USD circuit breakers, or unlock the <a href="https://sovereign-ai.psyverse.fun?tier=starter#bundle-checkout">$9 Top-5 Starter Pack</a> / <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">All-126-Kit Bundle ($59 vs $2,594, 128 live tools)</a> or <a href="https://psyverse.fun/pay?sku=sovereign-ai">Sovereign Checkout</a>.</p>
     <a class="btn" href="/">Open Calculator &amp; Kit Checkout</a>
   </div>
 </div>
