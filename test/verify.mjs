@@ -84,6 +84,7 @@ try {
     "gemini-2-5-pro-vs-claude-opus-4",
     "prompt-caching-vs-standard",
     "batch-api-50pct-savings",
+    "openai-skydive-vs-kalino-tokenmargin",
   ]) {
     const seo = await fetch(`${base}/compare/${slug}`);
     assert.equal(seo.status, 200);
@@ -98,6 +99,7 @@ try {
   const sitemapXml = await sitemap.text();
   assert.ok(sitemapXml.includes("/compare/batch-api-50pct-savings"));
   assert.ok(sitemapXml.includes("/compare/deepseek-peak-vs-off-peak"));
+  assert.ok(sitemapXml.includes("/compare/openai-skydive-vs-kalino-tokenmargin"));
 
   const paid402 = await fetch(`${base}/api/route-optimize`);
   assert.equal(paid402.status, 402);

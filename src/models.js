@@ -632,4 +632,44 @@ export const SEO_GUIDES = {
       },
     ],
   },
+  "openai-skydive-vs-kalino-tokenmargin": {
+    slug: "openai-skydive-vs-kalino-tokenmargin",
+    title: "OpenAI Skydive vs Open-Source Lightweight Runners & TokenMargin Cost Math",
+    description:
+      "Compare heavyweight OpenAI-hosted agent runners like Skydive against lightweight 10 MB open-source alternatives (Kalino) paired with GPT-4.1/Gemini 2.5 Flash routing.",
+    primaryId: "gemini-2.5-flash",
+    secondaryId: "gpt-4.1",
+    defaultInput: { inputTokens: 18000, outputTokens: 2000, callsPerDay: 400, cachedRatio: 0.6, batch: false },
+    takeaway:
+      "Pairing a lightweight open-source runner (like 10 MB Kalino) with explicit model tiering and 60% prefix caching cuts recurring token burn by 80–92% versus defaulting all agent steps to flagship OpenAI models.",
+    pitfalls: [
+      "Hosted agent sandboxes bundle opaque retry loops and multi-step planner prompts that multiply input token volume 3–5x per user task without visibility.",
+      "Using a single frontier model for file-listing, grep, and final synthesis bills $2–$15/1M on boilerplate steps that Gemini 2.5 Flash ($0.15/1M) handles identically.",
+      "Skipping deterministic budget circuit breakers lets an autonomous sandbox spin through $50–$200 overnight on stalled tool retries.",
+    ],
+    honestTradeoff:
+      "Choose a managed OpenAI hosted runner if your team wants zero infrastructure maintenance and accepts higher per-task token overhead. Pick a lightweight self-hosted open-source runner (such as Kalino) plus a multi-provider CostGuard router if you want full binary auditability, local repo speed, and 10x lower monthly API spend.",
+    faqs: [
+      {
+        q: "Why do hosted AI agent wrappers cost more than raw LLM API calls?",
+        a: "Hosted wrappers prepend hidden system prompts, retry failed tool calls silently, and default to high-tier models for every intermediate step, inflating billed tokens 3x to 5x.",
+      },
+      {
+        q: "How much does routing routine agent steps to Gemini 2.5 Flash save vs GPT-4.1?",
+        a: "At 18,000 input tokens and 2,000 output tokens across 400 daily runs with 60% caching, Gemini 2.5 Flash cuts monthly spend by more than 85% compared to GPT-4.1.",
+      },
+      {
+        q: "Can lightweight open-source runners like Kalino use prompt caching?",
+        a: "Yes. Keeping static system rules and tool schemas at the top of the prompt prefix unlocks 50% to 90% cached input discounts across OpenAI, Anthropic, and Google.",
+      },
+      {
+        q: "How do I prevent runaway loops in a self-hosted coding or research agent?",
+        a: "Enforce a hard daily USD ceiling and max-step budget guard in your LLM router middleware so stalled loops downgrade to Flash or halt before burning margin.",
+      },
+      {
+        q: "Should teams still keep a frontier model for final code review?",
+        a: "Yes. Route file discovery and triage to Flash or Haiku, and escalate only ambiguous diffs or security reviews to GPT-4.1, Sonnet 4, or Opus 4.",
+      },
+    ],
+  },
 };
