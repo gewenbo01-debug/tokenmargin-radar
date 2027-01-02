@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_PUBLIC_ORIGIN, PRICING, SERVICE_ID, SERVICE_VERSION } from "./config.js";
-import { buildLlmsTxt, buildOpenApiSpec, buildRobotsTxt, buildSitemapXml, buildX402Catalog } from "./discovery.js";
+import { buildLlmsTxt, buildMcpManifest, buildOpenApiSpec, buildRobotsTxt, buildSitemapXml, buildX402Catalog } from "./discovery.js";
 import { handleMcpRequest } from "./mcp.js";
 import { estimateAllModels, LLM_MODELS, optimizeModelRoute, SEO_GUIDES } from "./models.js";
 import { renderComparisonPage, renderHomePage } from "./pages.js";
@@ -86,6 +86,28 @@ export async function handleNodeRequest(req, res) {
 
   if (pathname === "/.well-known/x402.json" || pathname === "/.well-known/x402" || pathname === "/api/x402/catalog") {
     return sendJson(res, 200, buildX402Catalog(baseUrl), {}, isHead);
+  }
+
+  if (pathname === "/.well-known/mcp.json" || pathname === "/.well-known/mcp/server-card.json") {
+    return sendJson(res, 200, buildMcpManifest(baseUrl), {}, isHead);
+  }
+
+  if (pathname === "/.well-known/api-catalog") {
+    return sendJson(
+      res,
+      200,
+      {
+        linkset: [
+          {
+            anchor: `${baseUrl}/`,
+            "service-desc": [{ href: `${baseUrl}/openapi.json`, type: "application/openapi+json" }],
+            "service-doc": [{ href: `${baseUrl}/llms.txt`, type: "text/markdown" }],
+          },
+        ],
+      },
+      { "Content-Type": "application/linkset+json; charset=utf-8" },
+      isHead
+    );
   }
 
   if (pathname === "/openapi.json") {

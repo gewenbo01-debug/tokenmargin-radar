@@ -10,6 +10,7 @@ import {
   PAYPAL_ME,
   PAY_TO_ADDRESS,
   PRICING,
+  SERVICE_ID,
   SERVICE_NAME,
   SERVICE_VERSION,
 } from "./config.js";
@@ -26,6 +27,12 @@ export function buildX402Catalog(baseUrl) {
     human_payment_portal: PAYMENT_PORTAL,
     paypal: PAYPAL_ME,
     mcp_endpoint: `${baseUrl}/mcp`,
+    discovery: {
+      mcp: `${baseUrl}/mcp`,
+      mcpManifest: `${baseUrl}/.well-known/mcp.json`,
+      openapi: `${baseUrl}/openapi.json`,
+      llms: `${baseUrl}/llms.txt`,
+    },
     resources: [`${baseUrl}/api/route-optimize`],
     endpoints: [
       {
@@ -61,6 +68,23 @@ export function buildX402Catalog(baseUrl) {
         description: "Verify a $19+ Base/Polygon/Ethereum USDC payment txHash on-chain and unlock the Router Kit ZIP.",
       },
     ],
+  };
+}
+
+export function buildMcpManifest(baseUrl) {
+  return {
+    name: `io.github.gewenbo01-debug/${SERVICE_ID}`,
+    displayName: SERVICE_NAME,
+    version: SERVICE_VERSION,
+    description:
+      "Compare 15 LLM API prices, avoid vendor lock-in, simulate prompt caching, and optimize 3-tier model routing via x402 ($0.005), MCP & CLI.",
+    url: baseUrl,
+    mcpEndpoint: `${baseUrl}/mcp`,
+    transport: "streamable-http",
+    repository: `https://github.com/gewenbo01-debug/${SERVICE_ID}`,
+    paymentPortal: PAYMENT_PORTAL,
+    payTo: PAY_TO_ADDRESS,
+    hub: "https://sovereign-ai.psyverse.fun",
   };
 }
 
@@ -168,6 +192,7 @@ export function buildLlmsTxt(baseUrl) {
 - Free 15-Model Cost Estimator: ${baseUrl}/api/estimate?inputTokens=10000&outputTokens=1500&callsPerDay=500&cachedRatio=0.4
 - Paid 3-Tier Route Optimizer ($0.005 Base USDC via x402): ${baseUrl}/api/route-optimize
 - Remote MCP Endpoint (Streamable HTTP): ${baseUrl}/mcp
+- MCP Server Card Manifest: ${baseUrl}/.well-known/mcp.json
 - On-Chain $19 Router Kit ZIP Verifier: POST ${baseUrl}/api/verify-tx
 - Direct Payment Portal ($19 / ¥139): ${PAYMENT_PORTAL} | ${PAYPAL_ME}
 

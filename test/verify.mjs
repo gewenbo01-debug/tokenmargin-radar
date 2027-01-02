@@ -78,6 +78,16 @@ try {
   const headHome = await fetch(`${base}/`, { method: "HEAD" });
   assert.equal(headHome.status, 200);
 
+  const headMcp = await fetch(`${base}/.well-known/mcp.json`, { method: "HEAD" });
+  assert.equal(headMcp.status, 200);
+  const mcpManifest = await (await fetch(`${base}/.well-known/mcp.json`)).json();
+  assert.equal(mcpManifest.name, "io.github.gewenbo01-debug/tokenmargin-radar");
+  assert.equal(mcpManifest.version, "1.0.2");
+  const serverCard = await fetch(`${base}/.well-known/mcp/server-card.json`);
+  assert.equal(serverCard.status, 200);
+  const apiCat = await fetch(`${base}/.well-known/api-catalog`);
+  assert.equal(apiCat.status, 200);
+
   const home = await fetch(`${base}/`);
   assert.equal(home.status, 200);
   const homeHtml = await home.text();
@@ -92,6 +102,7 @@ try {
     "batch-api-50pct-savings",
     "openai-skydive-vs-kalino-tokenmargin",
     "gemini-flash-2027-price-hike-alternatives",
+    "avoid-ai-vendor-lock-in",
   ]) {
     const seo = await fetch(`${base}/compare/${slug}`);
     assert.equal(seo.status, 200);
@@ -108,6 +119,7 @@ try {
   assert.ok(sitemapXml.includes("/compare/deepseek-peak-vs-off-peak"));
   assert.ok(sitemapXml.includes("/compare/openai-skydive-vs-kalino-tokenmargin"));
   assert.ok(sitemapXml.includes("/compare/gemini-flash-2027-price-hike-alternatives"));
+  assert.ok(sitemapXml.includes("/compare/avoid-ai-vendor-lock-in"));
 
   const paid402 = await fetch(`${base}/api/route-optimize`);
   assert.equal(paid402.status, 402);
