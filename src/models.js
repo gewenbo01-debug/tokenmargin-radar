@@ -773,7 +773,7 @@ export const SEO_GUIDES = {
       "Hardcoding one model string across classification, RAG, and coding steps forfeits both outage resilience and 80% budget routing savings when DeepSeek V4.1 Flash ($0.15/$0.60 off-peak) or Gemini 3.5 Flash-Lite ($0.30/$2.50) suffice.",
     ],
     honestTradeoff:
-      "Choose a single-vendor managed SDK if you have strict enterprise BAA/VPC contracts tied exclusively to one cloud and zero engineering appetite for routing fallbacks. Pick an OpenAI-compatible multi-provider shim + deterministic CostGuard router if you want instant failover across Anthropic, OpenAI, Google, DeepSeek, and local open weights without re-architecting.",
+      "Choose Claude Sonnet 4 on Anthropic directly if you have strict enterprise BAA or VPC contracts tied exclusively to one cloud and zero engineering appetite for routing fallbacks. Pick an OpenAI-compatible multi-provider shim + deterministic CostGuard router if you want instant failover across Anthropic, OpenAI, Google, DeepSeek, and local open weights without re-architecting.",
     faqs: [
       {
         q: "How do engineering teams avoid AI vendor lock-in without losing quality?",
